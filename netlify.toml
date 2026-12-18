@@ -7,6 +7,12 @@
 [build.environment]
   NODE_VERSION = "24"
 
+# Web manifest MIME type
+[[headers]]
+  for = "/site.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+
 # Old docs URLs
 [[redirects]]
   from = "/docs/sdk/quickstart"
