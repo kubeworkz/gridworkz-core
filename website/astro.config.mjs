@@ -14,6 +14,8 @@ export default defineConfig({
       favicon: '/favicon.png',
       customCss: ['./src/styles/tokens.css', './src/styles/starlight.css'],
       head: [
+        { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' } },
+        { tag: 'link', attrs: { rel: 'manifest', href: '/site.webmanifest' } },
         { tag: 'meta', attrs: { property: 'og:image', content: 'https://gridworkz.com/og-image.png' } },
         { tag: 'meta', attrs: { property: 'og:image:type', content: 'image/png' } },
         { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
