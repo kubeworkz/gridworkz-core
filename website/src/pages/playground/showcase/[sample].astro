@@ -1,0 +1,186 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PageHead from '../../../components/PageHead.astro';
+import {
+  loadShowcase, buildSampleModel, listSamples, fmtDate, shortSha, formatValue, safeJson,
+  DEVICE_ROWS, ANALOG_ROWS, KIND_NOTES,
+} from '../../../lib/showcase.mjs';
+
+export function getStaticPaths() {
+  const snapshot = loadShowcase();
+  if (!snapshot) return [];
+  return listSamples(snapshot).map((name) => ({
+    params: { sample: name },
+    props: { model: buildSampleModel(snapshot, name) },
+  }));
+}
+
+const { model } = Astro.props;
+const kindNote = KIND_NOTES[model.kind] || '';
+const gapUrl = `https://github.com/kubeworkz/grxcp/blob/${model.conformance.sha}/docs/designs/cuda_mapping.md`;
+const commitUrl = (sha) => `https://github.com/kubeworkz/grxcp/commit/${sha}`;
+const peakCycles = (launches) => Math.max(0, ...launches.map((l) => (l.cycles === null ? 0 : l.cycles)));
+---
+<Base title={`${model.title} · Simulation showcase`} description={`Recorded run of ${model.sample} on the G100 models: source, output, launch cycles, trace and device properties, with backend, build SHA and date.`}>
+  <PageHead eyebrow="Playground · Simulation showcase" title={model.title}>
+    <span class="mono">{model.sample}</span> · {model.kind}. One recorded run per backend, rendered from the published showcase bundle.
+  </PageHead>
+
+  <section style="padding-top:0">
+    <div class="wrap" data-showcase-sample={model.sample}>
+      <script is:inline type="application/json" id="showcase-sample-data" set:html={safeJson(model)}></script>
+
+      <div class="card banner">
+        <span class="tag">Model numbers</span>
+        <p>These numbers come from a simulator model, not silicon. Each backend section names its backend, build SHA and date.</p>
+        <ul class="models mono">
+          {model.backends.map((b) => (
+            <li>
+              <b>{b.name}</b> · build <a href={commitUrl(b.build.sha)}>{b.build.sha}</a>{b.build.dirty ? ' (dirty tree)' : ''} ·
+              <time datetime={b.created_at}>{fmtDate(b.created_at)}</time>
+            </li>
+          ))}
+        </ul>
+        <p class="conf mono">
+          GRXCP conformance: <b>{model.conformance.headline}</b>{' '}
+          <a href={model.conformance.url}>Report at build {shortSha(model.conformance.sha)} ↗</a>
+        </p>
+      </div>
+
+      {model.backends.map((b) => {
+        const peak = peakCycles(b.launches);
+        return (
+          <article class="card backend" data-backend={b.name} data-build-sha={b.build.sha} data-created-at={b.created_at} data-recorded-at={b.recorded_at}>
+            <header class="bh">
+              <h2>
+                {b.name}
+                <span class={`st ${b.pass ? 'ok' : 'bad'}`}>{b.pass ? 'Passed' : 'Failed'}</span>
+              </h2>
+              <p class="fine mono">
+                Model numbers · backend <b>{b.name}</b> · build <a href={commitUrl(b.build.sha)}>{b.build.sha}</a>{b.build.dirty ? ' (dirty tree)' : ''} ·
+                <time datetime={b.created_at}>{fmtDate(b.created_at)}</time>
+              </p>
+            </header>
+
+            <dl class="facts mono">
+              <div><dt>Backend</dt><dd>{b.name}</dd></div>
+              <div><dt>Build SHA</dt><dd><a href={commitUrl(b.build.sha)}>{b.build.sha}</a></dd></div>
+              <div><dt>Bundle date</dt><dd><time datetime={b.created_at}>{fmtDate(b.created_at)}</time></dd></div>
+              <div><dt>Record date</dt><dd><time datetime={b.recorded_at}>{fmtDate(b.recorded_at)}</time></dd></div>
+              <div><dt>Sysroot</dt><dd>{b.sysroot.version}</dd></div>
+              <div><dt>Device config</dt><dd>{b.sysroot.device_configs ?? 'none reported'}</dd></div>
+              <div><dt>Toolchain</dt><dd>{b.sysroot.toolchain ?? 'not reported'}</dd></div>
+              <div><dt>grxcc sha256</dt><dd>{b.grxcc.sha256}</dd></div>
+            </dl>
+
+            <h3>Verdict</h3>
+            <p class="mark mono">{b.mark}</p>
+            <p class="note">{kindNote}</p>
+            <p class="fine mono">Exit code {b.exit_code}. The streams below are the record's, unedited.</p>
+            <h4>stdout</h4>
+            <pre class="mono stream">{b.stdout || '(empty)'}</pre>
+            {b.stderr ? (
+              <>
+                <h4>stderr</h4>
+                <pre class="mono stream">{b.stderr}</pre>
+              </>
+            ) : null}
+
+            <h3>Launch cycles</h3>
+            <p class="note">Bars scale to the widest launch on this backend. Cycle counts come from the model's device counter; a missing counter shows as “no counter”, never zero.</p>
+            {b.launches.length > 0 ? (
+              <ol class="bars">
+                {b.launches.map((l) => (
+                  <li>
+                    <span class="lname mono">{l.name}</span>
+                    <span class="track" aria-hidden="true">
+                      <span class="fill" style={`width:${l.cycles === null || peak === 0 ? 0 : (l.cycles / peak) * 100}%`}></span>
+                    </span>
+                    <span class="lcyc mono">{l.cycles === null ? 'no counter' : l.cycles}</span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p class="note">This record has no launches.</p>
+            )}
+
+            <h3>Device properties</h3>
+            <table class="dev mono">
+              <tbody>
+                {DEVICE_ROWS.map(([key, label]) => (
+                  <tr><th>{label}</th><td>{formatValue(b.device ? b.device[key] : null)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+            <h4>Analog GEMM state</h4>
+            <table class="dev mono">
+              <tbody>
+                {ANALOG_ROWS.map(([key, label]) => (
+                  <tr><th>{label}</th><td>{formatValue(b.device && b.device.analogGemm ? b.device.analogGemm[key] : null)}</td></tr>
+                ))}
+              </tbody>
+            </table>
+
+            <h3>Source</h3>
+            <p class="fine mono">
+              {b.source.path} · sha256 {b.source.sha256} · <a href={b.source.url}>view at build {shortSha(b.build.sha)} ↗</a>
+            </p>
+            <pre class="mono code"><code>{b.source.text}</code></pre>
+
+            <h3>Trace and record</h3>
+            <p class="fine mono">Trace <a href={b.trace.url}>{b.trace.path}</a> · sha256 {b.trace.sha256}</p>
+            <p class="fine mono">Record <a href={b.record.url}>{b.record.path}</a> · sha256 {b.record.sha256}</p>
+            <p class="note">The trace is Perfetto JSON. Its time axis is the host clock, which measures the simulator.</p>
+          </article>
+        );
+      })}
+
+      <p class="src mono">
+        What GRXCP does not support yet: <a href={gapUrl}>the mapping and gap register at this build ↗</a>.
+        Conformance report: <a href={model.conformance.url}>docs/conformance.md ↗</a>.
+        These are recorded programs, not a CUDA support claim. <a href="/playground/showcase">All showcase items →</a>
+      </p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .banner { margin-bottom: 16px; }
+  .banner p { margin: 10px 0 0; }
+  .models { margin: 12px 0 0; padding-left: 18px; font-size: .78rem; color: var(--gw-white); }
+  .models li { margin: 4px 0; word-break: break-all; }
+  .conf { font-size: .84rem; color: var(--gw-white); }
+  .bg-backend, .backend { margin-bottom: 16px; }
+  .bh h2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; }
+  .st { display: inline-block; font: 500 .62rem/1 var(--gw-font-mono); letter-spacing: .05em; text-transform: uppercase; padding: 4px 7px; border-radius: 3px; border: 1px solid; white-space: nowrap; }
+  .st.ok { color: var(--gw-green); border-color: #39ff1455; }
+  .st.bad { color: #ff5c7a; border-color: #ff5c7a66; }
+  .fine { font-size: .74rem; color: var(--gw-steel); margin: 6px 0; line-height: 1.6; word-break: break-word; }
+  .facts { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 14px 0 20px; }
+  .facts div { min-width: 180px; max-width: 100%; }
+  dt { font-size: .64rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gw-steel); }
+  dd { margin: 4px 0 0; color: var(--gw-white); font-size: .78rem; word-break: break-word; }
+  h3 { font-size: 1.05rem; margin: 28px 0 10px; }
+  h4 { font: 500 .7rem/1 var(--gw-font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--gw-teal); margin: 18px 0 8px; }
+  .mark { color: var(--gw-white); font-size: .86rem; margin: 0 0 6px; word-break: break-word; }
+  .note { font-size: .84rem; color: var(--gw-steel); }
+  .stream { margin: 0; padding: 12px; background: #05060a; border: 1px solid var(--gw-line); border-radius: var(--gw-radius); font-size: .72rem; line-height: 1.55; color: var(--gw-steel); white-space: pre-wrap; word-break: break-word; }
+  .bars { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+  .bars li { display: grid; grid-template-columns: minmax(110px, 190px) minmax(0, 1fr) minmax(74px, auto); gap: 10px; align-items: center; font-size: .74rem; }
+  .lname { color: var(--gw-white); word-break: break-all; }
+  .track { display: block; height: 8px; background: var(--gw-line); border-radius: 4px; overflow: hidden; }
+  .fill { display: block; height: 100%; background: var(--gw-teal); }
+  .lcyc { color: var(--gw-teal); text-align: right; white-space: nowrap; }
+  .dev { width: 100%; border-collapse: collapse; font-size: .76rem; border: 1px solid var(--gw-line); border-radius: var(--gw-radius); }
+  .dev th, .dev td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--gw-line); vertical-align: top; }
+  .dev tr:last-child th, .dev tr:last-child td { border-bottom: 0; }
+  .dev th { color: var(--gw-steel); font-weight: 400; width: 42%; }
+  .dev td { color: var(--gw-white); word-break: break-word; }
+  .code { margin: 0; padding: 16px; background: #05060a; border: 1px solid var(--gw-line-strong); border-radius: var(--gw-radius); font-size: .74rem; line-height: 1.6; color: var(--gw-white); overflow-x: auto; max-height: 520px; }
+  code { font-family: var(--gw-font-mono); }
+  .src { font-size: .74rem; margin: 4px 0 0; line-height: 1.6; }
+  @media (max-width: 620px) {
+    .bars li { grid-template-columns: 1fr auto; }
+    .bars .track { grid-column: 1 / -1; order: 3; }
+  }
+</style>

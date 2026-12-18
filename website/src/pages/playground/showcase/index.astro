@@ -1,0 +1,105 @@
+---
+import Base from '../../../layouts/Base.astro';
+import PageHead from '../../../components/PageHead.astro';
+import { site } from '../../../site';
+import {
+  loadShowcase, buildIndexModel, fmtDate, shortSha, safeJson,
+} from '../../../lib/showcase.mjs';
+
+const snapshot = loadShowcase();
+const model = snapshot ? buildIndexModel(snapshot) : null;
+---
+<Base title="Simulation showcase" description="Recorded GRXCP programs on the G100 models: source, output, pass mark, launch cycles, traces and device properties, with the backend, build SHA and date named.">
+  <PageHead eyebrow="Playground · Simulation showcase" title="What the model printed.">
+    Recorded GRXCP programs on the G100 models, rendered from the published showcase bundle.
+    The site runs no code and computes no result.
+  </PageHead>
+
+  <section style="padding-top:0">
+    <div class="wrap">
+      {!model ? (
+        <div class="card unavailable" data-showcase-unavailable>
+          <p>The showcase isn't available on this deploy: its bundle could not be fetched and verified when the site was built.</p>
+          <p class="mono"><a href={site.hw.sdk}>GRXCP and the showcase workload on GitHub ↗</a></p>
+        </div>
+      ) : (
+        <>
+          <script is:inline type="application/json" id="showcase-index-data" set:html={safeJson(model)}></script>
+
+          <div class="card banner" data-showcase-index>
+            <span class="tag">Model numbers</span>
+            <p>Every number here comes from a simulator model, not silicon. Each record names its backend, build SHA and date.</p>
+            <p class="conf mono">
+              GRXCP conformance: <b>{model.conformance.headline}</b>{' '}
+              <a href={model.conformance.url}>Report at build {shortSha(model.conformance.sha)} ↗</a>
+            </p>
+            <p class="fine mono">
+              Published bundle: <a href={model.published.branch_url}>showcase branch</a> ·
+              manifest {shortSha(model.published.manifest_sha256)} ·
+              created <time datetime={model.published.created_at}>{fmtDate(model.published.created_at)}</time> ·
+              fetched <time datetime={model.published.fetched_at}>{fmtDate(model.published.fetched_at)}</time>
+            </p>
+          </div>
+
+          <div class="backends">
+            {model.backends.map((b) => (
+              <div class="card bk">
+                <span class="tag">{b.name}</span>
+                <p class="mono">Build <a href={`https://github.com/kubeworkz/grxcp/commit/${b.build.sha}`}>{b.build.sha}</a>{b.build.dirty ? ' (dirty tree)' : ''}</p>
+                <p class="mono">Recorded <time datetime={b.created_at}>{fmtDate(b.created_at)}</time></p>
+                <p class="mono">Sysroot {b.sysroot.version}</p>
+              </div>
+            ))}
+          </div>
+
+          <div class="items">
+            {model.items.map((item) => (
+              <a class="card item" href={`/playground/showcase/${item.name}/`}>
+                <span class="tag">{item.kind}</span>
+                <h3>{item.title}</h3>
+                <p class="mono sub">{item.name} · {item.source_path}</p>
+                {item.backends.map((b) => (
+                  <p class="mono line">
+                    <span class={b.pass ? 'ok' : 'bad'}>{b.pass ? 'Passed' : 'Failed'}</span>
+                    {' '}{b.name} · build {shortSha(b.build_sha)} · <time datetime={b.created_at}>{fmtDate(b.created_at)}</time> · {b.mark}
+                  </p>
+                ))}
+              </a>
+            ))}
+          </div>
+
+          <p class="src mono">
+            The workload has {model.kinds.sample || 0} samples, {model.kinds.library || 0} library run and {model.kinds.sanitizer || 0} sanitizer run
+            per backend. The library run's gate is red on this sysroot by design; the sanitizer run passes when it finds the planted bug.
+            These are recorded programs, not a CUDA support statement.
+            <a href={`https://github.com/kubeworkz/grxcp/blob/${model.conformance.sha}/docs/designs/cuda_mapping.md`}>Mapping and gap register at this build ↗</a>
+          </p>
+        </>
+      )}
+    </div>
+  </section>
+</Base>
+
+<style>
+  .unavailable { margin-bottom: 16px; }
+  .banner { margin-bottom: 16px; }
+  .banner p { margin: 10px 0 0; }
+  .conf { font-size: .84rem; color: var(--gw-white); }
+  .fine { font-size: .74rem; color: var(--gw-steel); }
+  .backends { display: grid; gap: 12px; grid-template-columns: 1fr; margin-bottom: 16px; }
+  @media (min-width: 720px) { .backends { grid-template-columns: 1fr 1fr; } }
+  .bk { padding: 18px 22px; }
+  .bk p { margin: 6px 0 0; font-size: .78rem; color: var(--gw-white); word-break: break-all; }
+  .items { display: grid; gap: 16px; grid-template-columns: 1fr; }
+  @media (min-width: 900px) { .items { grid-template-columns: 1fr 1fr; } }
+  .items > * { min-width: 0; }
+  .item { color: inherit; display: block; }
+  .item:hover { text-decoration: none; border-color: var(--gw-teal); }
+  .item h3 { margin: 10px 0 6px; color: var(--gw-teal); }
+  .sub { font-size: .72rem; color: var(--gw-steel); margin: 0 0 10px; word-break: break-all; }
+  .line { font-size: .72rem; color: var(--gw-steel); margin: 4px 0 0; word-break: break-word; }
+  .ok { color: var(--gw-green); }
+  .bad { color: #ff5c7a; }
+  code { font-family: var(--gw-font-mono); }
+  .src { font-size: .74rem; margin: 20px 0 0; line-height: 1.6; }
+</style>
