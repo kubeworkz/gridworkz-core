@@ -13,6 +13,15 @@ export default defineConfig({
       logo: { src: './src/assets/logo.png', alt: 'Gridworkz' },
       favicon: '/favicon.png',
       customCss: ['./src/styles/tokens.css', './src/styles/starlight.css'],
+      head: [
+        { tag: 'meta', attrs: { property: 'og:image', content: 'https://gridworkz.com/og-image.png' } },
+        { tag: 'meta', attrs: { property: 'og:image:type', content: 'image/png' } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        { tag: 'meta', attrs: { property: 'og:image:alt', content: 'Gridworkz logo and the line: Open silicon, simulated from design to fab.' } },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://gridworkz.com/og-image.png' } },
+        { tag: 'meta', attrs: { name: 'twitter:image:alt', content: 'Gridworkz logo and the line: Open silicon, simulated from design to fab.' } },
+      ],
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/kubeworkz' }],
       // Add new docs pages here (docs live in the repo-root docs/ folder).
       sidebar: [
