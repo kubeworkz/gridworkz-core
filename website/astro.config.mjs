@@ -10,8 +10,8 @@ export default defineConfig({
       title: 'Gridworkz Docs',
       // The site has its own 404 page featuring Via (src/pages/404.astro).
       disable404Route: true,
-      logo: { src: './src/assets/logo-mark.svg', alt: 'Gridworkz' },
-      favicon: '/favicon.svg',
+      logo: { src: './src/assets/logo.png', alt: 'Gridworkz' },
+      favicon: '/favicon.png',
       customCss: ['./src/styles/tokens.css', './src/styles/starlight.css'],
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/kubeworkz' }],
       // Add new docs pages here (docs live in the repo-root docs/ folder).
