@@ -55,7 +55,7 @@ Netlify docs: [repository linking](https://docs.netlify.com/build/git-workflows/
 
 - [ ] Confirm or replace every figure marked **TARGET** / **TBC** (Technology page, photonic docs)
 - [ ] Real founder bios and photos (`src/pages/company.astro`)
-- [ ] Grant datasheet PDF at `public/gridworkz-grant-datasheet.pdf`
+- [x] Grant datasheet PDF at `public/gridworkz-grant-datasheet.pdf`
 - [ ] Confirm grant eligibility wording (NSF / NSERC) on `/labs`
 - [ ] Wire the lab request form (Netlify Forms works as-is; on Vercel use Formspree or similar)
 - [ ] Enable Plausible (snippet commented in `src/layouts/Base.astro`)
