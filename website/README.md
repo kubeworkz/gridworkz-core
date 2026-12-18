@@ -27,6 +27,8 @@ Use this when gridworkz.com still shows an old build after a push to `main`, or 
 6. Select **Trigger deploy → Clear cache and deploy site** (or **Deploy site** if that option is not shown). Wait for the deploy of the latest `main` commit. If it succeeds but is not live, open it and select **Publish deploy**.
 7. Check the deploy log for `[showcase] pages match the bundle` and `37 page(s) built`. Then open `/playground/showcase/`, `/playground/showcase/01_vector_add/`, `/playground/kernels/` and `/build-log/`. The build log page must show today's date, not an old one.
 
+Run `npm run check:deploy` in `website/` to check the live site against the latest `main` commit. It fails when the build-log date is older than `main`, the live build commit differs from `main`, or the showcase pages are missing. Set `SITE_URL` to check another base, such as `http://127.0.0.1:4321`. Set `GITHUB_TOKEN` if the GitHub API rate limit is hit.
+
 If the deploy fails:
 
 - `[showcase] FAIL stale bundle: the published showcase manifest changed since fetch`: wait one minute and trigger the deploy again.
@@ -46,6 +48,7 @@ Netlify docs: [repository linking](https://docs.netlify.com/build/git-workflows/
 | `src/pages/playground/showcase/` | Simulation showcase pages (rendered from the fetched bundle) |
 | `scripts/fetch-showcase.mjs` | Fetches and verifies the `showcase` branch bundles before a build |
 | `scripts/check-showcase.mjs` | Fails the build if a showcase page differs from its bundle or the bundle is stale |
+| `scripts/check-deploy.mjs` | Checks that gridworkz.com serves the latest `main` build and the showcase pages |
 | `../docs/` | Docs pages (Markdown) |
 
 ## Before launch

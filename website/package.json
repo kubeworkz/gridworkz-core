@@ -9,7 +9,8 @@
     "preview": "astro preview",
     "fetch:modules": "node scripts/fetch-modules.mjs",
     "fetch:showcase": "node scripts/fetch-showcase.mjs",
-    "check:showcase": "node scripts/check-showcase.mjs"
+    "check:showcase": "node scripts/check-showcase.mjs",
+    "check:deploy": "node scripts/check-deploy.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.4",
