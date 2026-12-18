@@ -80,3 +80,20 @@ A strip under the homepage hero showing stars, contributors, open pull requests 
 - **On/off:** `showRepoStats` in `src/site.ts`.
 - **Verified builds:** `verify: { repo, workflow }` points at `kubeworkz/grx930`'s `sim-replays.yml`; its successful runs on `main` fill the fourth tile (in place of Forks) and link to `/playground/replays`. If that lookup fails, the bar keeps the Forks tile.
 - Uses the `GITHUB_TOKEN` Netlify environment variable. If any repo can't be read during a deploy, the bar is left out rather than showing partial numbers.
+
+### Set `GITHUB_TOKEN` in Netlify
+
+Both the stats bar and the [build log](/build-log/) read the GitHub API at build time. Without a valid token, the build log falls back to git history ("From the repository's git history") and the stats bar is left out. To set it up:
+
+1. Create a GitHub token. Use a fine-grained token with **Repository access** set to **Public repositories (read-only)** and **Permissions** set to **Actions: Read-only** and **Pull requests: Read-only** (Metadata read is added automatically). Or use a classic token with the `public_repo` scope.
+2. In Netlify, open the `gridworkz.com` site, then **Project configuration → Environment variables → Add a variable → Add a single variable**.
+3. Enter these values:
+   - **Key:** `GITHUB_TOKEN`
+   - **Value:** the token from step 1.
+   - **Scopes:** check **Builds**. Functions, runtime and post processing are not needed.
+   - **Deploy contexts:** **Production**, or **All deploy contexts** if deploy previews should show the data too.
+   - Turn on the secret toggle if it is shown.
+4. Save, then open **Deploys → Trigger deploy → Clear cache and deploy site**. Adding or changing the variable does not rebuild the current deploy by itself.
+5. Open the deploy log and check that there is no `[build-log]` or `[repo-stats]` warning. Then check that `/build-log/` says "From GitHub pull requests" and that the home page shows the stats bar.
+
+If a `GITHUB_TOKEN` variable already exists, edit it and check its **Scopes** and **Deploy contexts** first: a variable scoped only to Functions or Runtime is invisible to the build. In the deploy log, a `GitHub API 401` warning means the token is bad or expired, and a `GitHub API 403` warning means the anonymous rate limit was hit.
