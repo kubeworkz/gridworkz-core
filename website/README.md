@@ -13,7 +13,26 @@ npm run dev      # http://localhost:4321
 npm run build    # static output in dist/
 ```
 
-**Deploy:** Netlify picks up `netlify.toml` at the repo root automatically. On Vercel, set the project's Root Directory to `website` (settings in `website/vercel.json`) and Node.js to 24.x.
+**Deploy:** Netlify picks up `netlify.toml` at the repo root automatically. On Vercel, set the project's Root Directory to `website` (settings in `website/vercel.json`) and Node.js to 24.x. If gridworkz.com stops updating after a push to `main`, follow the [deploy runbook](#deploy-runbook).
+
+## Deploy runbook
+
+Use this when gridworkz.com still shows an old build after a push to `main`, or when the site is linked to the wrong repository. You need a Netlify team role that can change settings (Developer or Owner), and admin access to the `kubeworkz` GitHub organization. Do not create a new site: the domain and forms belong to the existing site.
+
+1. Log in at https://app.netlify.com and open the site whose production domain is `gridworkz.com` (Project overview → Domain management → Production domains).
+2. Open **Project configuration → Developer settings → Continuous deployment → Repository**. Select **Manage repository → Link to a different repository** (or **Link repository** if no repository is shown), then **GitHub → `kubeworkz/gridworkz-core`**. If the repository is not listed, select **Configure Netlify on GitHub** and give the Netlify GitHub App access to it, or do this at https://github.com/settings/installations. Save.
+3. Open **Project configuration → Developer settings → Continuous deployment → Branches and deploy contexts → Configure**. Set **Production branch** to `main` and save.
+4. Open **Project configuration → Developer settings → Continuous deployment → Build settings → Configure**. Set **Base directory** to `website`, **Build command** to `npm run build`, **Publish directory** to `dist`, and **Build status** to **Active builds**. Save. The root `netlify.toml` sets these values and Node 24, and it overrides the UI settings.
+5. Open the **Deploys** tab. Select **Activate builds** if it is shown. Unlock auto publishing if the site is locked.
+6. Select **Trigger deploy → Clear cache and deploy site** (or **Deploy site** if that option is not shown). Wait for the deploy of the latest `main` commit. If it succeeds but is not live, open it and select **Publish deploy**.
+7. Check the deploy log for `[showcase] pages match the bundle` and `37 page(s) built`. Then open `/playground/showcase/`, `/playground/showcase/01_vector_add/`, `/playground/kernels/` and `/build-log/`. The build log page must show today's date, not an old one.
+
+If the deploy fails:
+
+- `[showcase] FAIL stale bundle: the published showcase manifest changed since fetch`: wait one minute and trigger the deploy again.
+- The showcase page loads but says it is not available: the build could not fetch the showcase files. Check the deploy log for the fetch step.
+
+Netlify docs: [repository linking](https://docs.netlify.com/build/git-workflows/repo-permissions-linking), [build settings](https://docs.netlify.com/build/configure-builds/overview), [stop or activate builds](https://docs.netlify.com/build/configure-builds/stop-or-activate-builds), [deploy overview](https://docs.netlify.com/deploy/deploy-overview), [manage deploys](https://docs.netlify.com/deploy/manage-deploys/manage-deploys-overview).
 
 ## Where things live
 
